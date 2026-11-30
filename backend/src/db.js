@@ -5,10 +5,18 @@ import { fileURLToPath } from "node:url";
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 const dataDirectory = resolve(currentDirectory, "../data");
+const configuredDatabasePath = process.env.SQLITE_DB_PATH;
+const databasePath =
+  configuredDatabasePath === ":memory:"
+    ? ":memory:"
+    : configuredDatabasePath
+      ? resolve(process.cwd(), configuredDatabasePath)
+      : resolve(dataDirectory, "onboardpilot.sqlite");
 
-mkdirSync(dataDirectory, { recursive: true });
+if (databasePath !== ":memory:") {
+  mkdirSync(dirname(databasePath), { recursive: true });
+}
 
-const databasePath = resolve(dataDirectory, "onboardpilot.sqlite");
 const db = new Database(databasePath);
 
 db.pragma("foreign_keys = ON");

@@ -7,23 +7,43 @@ export function createApp() {
   const app = express();
   app.use(express.json());
   app.post("/api/applications", (request, response) => {
-    const { formData, rawDocText } = request.body ?? {};
+    const body = request.body ?? {};
+    const formData =
+      body.formData && typeof body.formData === "object" && !Array.isArray(body.formData)
+        ? body.formData
+        : body;
+    const applicationFields = {
+      customerEmail: body.customerEmail ?? formData.customerEmail ?? formData.email,
+      fullName: body.fullName ?? formData.fullName ?? formData.name,
+      dob: body.dob ?? formData.dateOfBirth ?? formData.dob,
+      address: body.address ?? formData.address,
+      accountType: body.accountType ?? formData.accountType,
+      documentName: body.documentName ?? body.fileName,
+      rawDocText: body.rawDocText ?? body.rawDocumentText,
+    };
+
     if (
-      !formData ||
-      typeof formData !== "object" ||
-      Array.isArray(formData) ||
-      typeof rawDocText !== "string"
+      Object.values(applicationFields).some(
+        (value) => typeof value !== "string" || !value.trim(),
+      )
     ) {
       response.status(400).json({
-        error: "formData must be an object and rawDocText must be a string.",
+        error:
+          "customerEmail, fullName, dob, address, accountType, documentName, and rawDocText are required strings.",
       });
       return;
     }
 
     const application = {
       id: randomUUID(),
-      formData,
-      rawDocText,
+      ...applicationFields,
+      formData: {
+        fullName: applicationFields.fullName,
+        dateOfBirth: applicationFields.dob,
+        address: applicationFields.address,
+        customerEmail: applicationFields.customerEmail,
+        accountType: applicationFields.accountType,
+      },
       status: "SUBMITTED",
     };
     saveApplication(application);

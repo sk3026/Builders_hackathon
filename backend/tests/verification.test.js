@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
-import { createApp } from "../src/app.js";
-import {
+process.env.SQLITE_DB_PATH = ":memory:";
+
+const { createApp } = await import("../src/app.js");
+const {
   clearApplications,
   getApplication,
   saveApplication,
-} from "../src/services/companyStore.js";
-import { runReActVerification } from "../src/services/reactVerifier.js";
+} = await import("../src/services/companyStore.js");
+const { runReActVerification } = await import("../src/services/reactVerifier.js");
 
 before(() => {
   process.env.USE_MOCK_AI = "true";
@@ -15,6 +17,12 @@ before(() => {
 function makeApplication(rawDocText) {
   return {
     id: "application-test",
+    customerEmail: "jordan@example.test",
+    fullName: "Jordan Alex Smith",
+    dob: "1990-04-15",
+    address: "123 Main Street, Springfield, IL 62701",
+    accountType: "PERSONAL",
+    documentName: "synthetic-id.txt",
     formData: {
       fullName: "Jordan Alex Smith",
       dateOfBirth: "1990-04-15",
