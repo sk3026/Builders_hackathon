@@ -44,6 +44,7 @@ h2 { font-size: 22px; }
 .demo-note { margin: 18px 0 0; color: #87949e; font-size: 11px; text-align: center; }
 .notice { padding: 12px 14px; border-radius: 9px; font-size: 13px; line-height: 1.5; }
 .notice-error { color: #9c3434; border: 1px solid #f1cece; background: #fff5f4; }
+.notice-info { color: #315d75; border: 1px solid #c9e0eb; background: #f0f8fb; }
 .portal-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
 .header-account { display: flex; align-items: center; gap: 17px; color: #71818d; font-size: 13px; }
 .text-button { padding: 5px 0; border: 0; color: #167f71; background: transparent; font-size: 13px; font-weight: 700; }

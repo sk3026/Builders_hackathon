@@ -25,15 +25,17 @@ export default function Login({ onLogin }) {
   async function signIn(nextEmail = email, nextRole = role, nextPassword = "") {
     setError("");
 
-    // Temporary direct login for Alex in development mode
-    if (
-      import.meta.env.DEV &&
-      nextEmail.trim().toLowerCase() === "alex.sharma@example.com" &&
-      nextRole === "CUSTOMER"
-    ) {
+    const normalizedEmail = nextEmail.trim().toLowerCase();
+    const isDemoLogin =
+      (normalizedEmail === "alex.sharma@example.com" &&
+        nextRole === "CUSTOMER") ||
+      (normalizedEmail === "reviewer.priya@example.com" &&
+        nextRole === "REVIEWER");
+
+    if (import.meta.env.DEV && isDemoLogin) {
       onLogin({
-        email: "alex.sharma@example.com",
-        role: "CUSTOMER",
+        email: normalizedEmail,
+        role: nextRole,
       });
       return;
     }

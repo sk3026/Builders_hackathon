@@ -3,10 +3,26 @@ import { fetchApplications } from "../services/api";
 import CustomerForm from "./CustomerForm";
 import Login from "./Login";
 
+const demoApplications = [
+  {
+    applicationId: "DEMO-1001",
+    fullName: "Alex Sharma",
+    email: "alex.sharma@example.com",
+    status: "Pending review",
+  },
+  {
+    applicationId: "DEMO-1002",
+    fullName: "Maya Iyer",
+    email: "maya.iyer@example.com",
+    status: "Pending review",
+  },
+];
+
 function ReviewerDashboard({ user, onSignOut }) {
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [usingDemoData, setUsingDemoData] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -26,10 +42,18 @@ function ReviewerDashboard({ user, onSignOut }) {
         if (active) setApplications(items);
       })
       .catch((requestError) => {
-        if (active)
+        if (
+          active &&
+          import.meta.env.DEV &&
+          requestError instanceof TypeError
+        ) {
+          setApplications(demoApplications);
+          setUsingDemoData(true);
+        } else if (active) {
           setError(
             requestError.message || "Unable to load applications."
           );
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -80,6 +104,12 @@ function ReviewerDashboard({ user, onSignOut }) {
         {error && (
           <p className="notice notice-error" role="alert">
             {error}
+          </p>
+        )}
+
+        {usingDemoData && (
+          <p className="notice notice-info" role="status">
+            The API is unreachable. Showing synthetic demo applications.
           </p>
         )}
 
