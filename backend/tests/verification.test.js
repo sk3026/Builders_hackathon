@@ -89,7 +89,10 @@ test("SSE route streams four steps and persists the pending-review result", asyn
     );
     const body = await response.text();
 
-    assert.equal(response.headers.get("content-type"), "text/event-stream");
+    assert.match(
+      response.headers.get("content-type") ?? "",
+      /^text\/event-stream(?:;|$)/,
+    );
     assert.equal((body.match(/event: step/g) ?? []).length, 4);
     assert.match(body, /event: complete/);
     assert.equal(
