@@ -21,6 +21,12 @@ function passwordsMatch(password, salt, storedHash) {
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
+function secretsMatch(provided, expected) {
+  const actual = Buffer.from(provided);
+  const stored = Buffer.from(expected);
+  return actual.length === stored.length && timingSafeEqual(actual, stored);
+}
+
 router.post("/register", (req, res, next) => {
   try {
     const fullName =
@@ -32,6 +38,10 @@ router.post("/register", (req, res, next) => {
     const role = req.body?.role;
     const password =
       typeof req.body?.password === "string" ? req.body.password : "";
+    const reviewerRegistrationCode =
+      typeof req.body?.reviewerRegistrationCode === "string"
+        ? req.body.reviewerRegistrationCode
+        : "";
 
     if (!fullName) {
       return res.status(400).json({ error: "Full name is required" });
@@ -48,6 +58,17 @@ router.post("/register", (req, res, next) => {
       return res.status(400).json({
         error: "Password must be at least 8 characters",
       });
+    }
+    if (role === "REVIEWER") {
+      const expectedCode = process.env.REVIEWER_REGISTRATION_CODE ?? "";
+      if (
+        !expectedCode ||
+        !secretsMatch(reviewerRegistrationCode, expectedCode)
+      ) {
+        return res.status(403).json({
+          error: "A valid reviewer registration code is required",
+        });
+      }
     }
     if (findAccount.get(email)) {
       return res.status(409).json({
@@ -114,18 +135,9 @@ router.post("/login", (req, res, next) => {
       return res.json({ token, user });
     }
 
-    if (account) {
-      return res.status(401).json({
-        error: "Email, password, or role is incorrect",
-      });
-    }
-
-    const token = `sim-jwt-${randomUUID()}`;
-    const user = { email, role };
-
-    session.set(token, user);
-
-    return res.json({ token, user });
+    return res.status(401).json({
+      error: "Email, password, or role is incorrect",
+    });
   } catch (error) {
     return next(error);
   }
@@ -143,7 +155,7 @@ export function requireRole(...allowedRoles){
       const user = session.get(token);
 
       if (!user) {
-        return res.status(401).json({ error: "Invalid or expired demo token" });
+        return res.status(401).json({ error: "Invalid or expired token" });
       }
 
       if (!allowedRoles.includes(user.role)) {

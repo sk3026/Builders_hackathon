@@ -8,6 +8,7 @@ export default function Registration() {
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
   const [loading, setLoading] = useState(false)
+  const [role, setRole] = useState("CUSTOMER")
   const navigate = useNavigate()
 
   async function handleSubmit(event) {
@@ -27,8 +28,9 @@ export default function Registration() {
       const account = await registerUser({
         fullName: formData.get('fullName'),
         email: formData.get('email'),
-        role: formData.get('role'),
+        role,
         password: formData.get('password'),
+        reviewerRegistrationCode: formData.get('reviewerRegistrationCode'),
       })
       setStatus('Account created successfully.')
       window.setTimeout(() => navigate('/login'), 500)
@@ -104,11 +106,30 @@ export default function Registration() {
             </div>
             <div className="field">
   <label htmlFor="role">I am a</label>
-  <select id="role" name="role" defaultValue="CUSTOMER" required>
+  <select
+    id="role"
+    name="role"
+    value={role}
+    onChange={(event) => setRole(event.target.value)}
+    required
+  >
     <option value="CUSTOMER">Customer</option>
     <option value="REVIEWER">Employee (Compliance Reviewer)</option>
   </select>
 </div>
+
+            {role === "REVIEWER" && (
+              <div className="field">
+                <label htmlFor="reviewerRegistrationCode">Reviewer invite code</label>
+                <input
+                  id="reviewerRegistrationCode"
+                  name="reviewerRegistrationCode"
+                  type="password"
+                  autoComplete="off"
+                  required
+                />
+              </div>
+            )}
 
             <div className="field">
               <label htmlFor="password">Password</label>

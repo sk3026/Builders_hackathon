@@ -2,19 +2,6 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { loginUser } from "../services/api";
 
-const demoAccounts = [
-  {
-    email: "alex.sharma@example.com",
-    role: "CUSTOMER",
-    label: "Quick Login as Customer (alex.sharma@example.com)",
-  },
-  {
-    email: "reviewer.priya@example.com",
-    role: "REVIEWER",
-    label: "Quick Login as Compliance Reviewer (reviewer.priya@example.com)",
-  },
-];
-
 export default function Login({ onLogin }) {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("CUSTOMER");
@@ -120,31 +107,6 @@ export default function Login({ onLogin }) {
           Don&apos;t have an account? <Link to="/register">Register</Link>
         </p>
 
-        <div className="quick-login">
-          <p className="quick-login-title">
-            Jump into a live demo
-          </p>
-
-          {demoAccounts.map((account) => (
-            <button
-              className="button button-quiet button-wide"
-              type="button"
-              key={account.role}
-              disabled={loading}
-              onClick={() => {
-                setEmail(account.email);
-                setRole(account.role);
-                signIn(account.email, account.role);
-              }}
-            >
-              {account.label}
-            </button>
-          ))}
-        </div>
-
-        <p className="demo-note">
-          Demo accounts use synthetic data only.
-        </p>
       </section>
     </main>
   );

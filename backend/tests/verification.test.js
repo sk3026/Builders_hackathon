@@ -39,6 +39,24 @@ const matchingDocument = [
   "Expiry Date: 2035-12-31",
 ].join("\n");
 
+test("health endpoint confirms the app and SQLite are ready", async () => {
+  const server = createApp().listen(0);
+
+  try {
+    await new Promise((resolve) => server.once("listening", resolve));
+    const address = server.address();
+    assert.ok(address && typeof address === "object");
+
+    const response = await fetch(`http://127.0.0.1:${address.port}/api/health`);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { status: "ok" });
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
+});
+
 test("matching synthetic ID recommends approval but remains pending review", async () => {
   const result = await runReActVerification(makeApplication(matchingDocument));
 
@@ -149,19 +167,21 @@ test("POST creates valid applications and rejects invalid request bodies", async
     const address = server.address();
     assert.ok(address && typeof address === "object");
     const endpoint = `http://127.0.0.1:${address.port}/api/applications`;
-    const loginResponse = await fetch(
-      `http://127.0.0.1:${address.port}/api/auth/login`,
+    const registrationResponse = await fetch(
+      `http://127.0.0.1:${address.port}/api/auth/register`,
       {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
+          fullName: "Jordan Alex Smith",
           email: "jordan@example.test",
           role: "CUSTOMER",
+          password: "valid-password",
         }),
       },
     );
-    assert.equal(loginResponse.status, 200);
-    const loginBody = await loginResponse.json();
+    assert.equal(registrationResponse.status, 201);
+    const loginBody = await registrationResponse.json();
     const authHeaders = { authorization: `Bearer ${loginBody.token}` };
 
     const invalidResponse = await fetch(endpoint, {
@@ -245,7 +265,62 @@ test("registration creates an account and login validates its password", async (
       }),
     });
     assert.equal(loginResponse.status, 200);
+
+    const unknownAccountLogin = await fetch(`${baseUrl}/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        email: "not.registered@example.test",
+        role: "REVIEWER",
+        password: "valid-password",
+      }),
+    });
+    assert.equal(unknownAccountLogin.status, 401);
   } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
+});
+
+test("reviewer registration requires the configured invite code", async () => {
+  const previousCode = process.env.REVIEWER_REGISTRATION_CODE;
+  delete process.env.REVIEWER_REGISTRATION_CODE;
+  const server = createApp().listen(0);
+
+  try {
+    await new Promise((resolve) => server.once("listening", resolve));
+    const address = server.address();
+    assert.ok(address && typeof address === "object");
+    const endpoint = `http://127.0.0.1:${address.port}/api/auth/register`;
+    const payload = {
+      fullName: "Compliance Reviewer",
+      email: "compliance.reviewer@example.test",
+      role: "REVIEWER",
+      password: "valid-password",
+      reviewerRegistrationCode: "invite-code",
+    };
+
+    const unavailableResponse = await fetch(endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    assert.equal(unavailableResponse.status, 403);
+
+    process.env.REVIEWER_REGISTRATION_CODE = "invite-code";
+    const authorizedResponse = await fetch(endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    assert.equal(authorizedResponse.status, 201);
+  } finally {
+    if (previousCode === undefined) {
+      delete process.env.REVIEWER_REGISTRATION_CODE;
+    } else {
+      process.env.REVIEWER_REGISTRATION_CODE = previousCode;
+    }
     await new Promise((resolve, reject) => {
       server.close((error) => (error ? reject(error) : resolve()));
     });

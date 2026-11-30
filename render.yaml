@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: onboardpilot
+    runtime: node
+    plan: free
+    buildCommand: npm ci --prefix backend && npm ci --prefix Frontend && npm run build --prefix Frontend
+    startCommand: npm start --prefix backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: SQLITE_DB_PATH
+        value: /tmp/onboardpilot.sqlite
+      - key: USE_MOCK_AI
+        value: "true"
+      - key: REVIEWER_REGISTRATION_CODE
+        generateValue: true
