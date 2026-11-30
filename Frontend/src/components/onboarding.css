@@ -36,6 +36,9 @@ h2 { font-size: 22px; }
 .button-wide { width: 100%; }
 .button-quiet { color: #35566a; border-color: #e0e9ec; background: #fff; }
 .button-quiet:hover:not(:disabled) { background: #f5f9fa; }
+.registration-prompt { margin: 18px 0 0; color: #71818d; font-size: 13px; text-align: center; }
+.registration-prompt a { color: #167f71; font-weight: 700; text-decoration: none; }
+.registration-prompt a:hover { text-decoration: underline; }
 .quick-login { display: grid; gap: 9px; margin-top: 24px; padding-top: 20px; border-top: 1px solid #edf1f2; }
 .quick-login-title { margin: 0 0 2px; color: #71818d; font-size: 12px; font-weight: 700; }
 .demo-note { margin: 18px 0 0; color: #87949e; font-size: 11px; text-align: center; }
