@@ -105,3 +105,37 @@ test("SSE route streams four steps and persists the pending-review result", asyn
     });
   }
 });
+
+test("POST creates valid applications and rejects invalid request bodies", async () => {
+  clearApplications();
+  const server = createApp().listen(0);
+
+  try {
+    await new Promise((resolve) => server.once("listening", resolve));
+    const address = server.address();
+    assert.ok(address && typeof address === "object");
+    const endpoint = `http://127.0.0.1:${address.port}/api/applications`;
+
+    const invalidResponse = await fetch(endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ formData: [], rawDocText: 123 }),
+    });
+    assert.equal(invalidResponse.status, 400);
+
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(makeApplication(matchingDocument)),
+    });
+    const body = await response.json();
+
+    assert.equal(response.status, 201);
+    assert.equal(body.status, "SUBMITTED");
+    assert.equal(getApplication(body.id).rawDocText, matchingDocument);
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
+});
