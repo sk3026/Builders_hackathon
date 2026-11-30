@@ -5,16 +5,34 @@ import { fileURLToPath } from "node:url";
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 const dataDirectory = resolve(currentDirectory, "../data");
+const configuredDatabasePath = process.env.SQLITE_DB_PATH;
+const databasePath =
+  configuredDatabasePath === ":memory:"
+    ? ":memory:"
+    : configuredDatabasePath
+      ? resolve(process.cwd(), configuredDatabasePath)
+      : resolve(dataDirectory, "onboardpilot.sqlite");
 
-mkdirSync(dataDirectory, { recursive: true });
+if (databasePath !== ":memory:") {
+  mkdirSync(dirname(databasePath), { recursive: true });
+}
 
-const databasePath = resolve(dataDirectory, "onboardpilot.sqlite");
 const db = new Database(databasePath);
 
 db.pragma("foreign_keys = ON");
 db.pragma("journal_mode = WAL");
 
 db.exec(`
+  CREATE TABLE IF NOT EXISTS accounts (
+    id TEXT PRIMARY KEY,
+    full_name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    role TEXT NOT NULL CHECK (role IN ('CUSTOMER', 'REVIEWER')),
+    password_salt TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS applications (
     id TEXT PRIMARY KEY,
     customer_email TEXT NOT NULL,
