@@ -5,7 +5,7 @@
 ```mermaid
 flowchart LR
     Browser[Customer browser] -->|POST application| Submit[Application submission handler]
-    Submit --> Store[(Company application store)]
+    Submit -->     Store[(SQLite company store)]
     Browser -->|GET application stream| SSE[SSE route]
     SSE --> Store
     SSE --> Agent[Bounded ReAct verifier]
@@ -24,9 +24,12 @@ from `companyStore.js`, runs the verifier, streams progress events, saves the
 result, and sends a final `complete` event. The submission handler must save
 the application to the same store before the stream is opened.
 
-The current `companyStore.js` implementation is in-memory and intended for
-local development and tests. It loses data on restart and must be replaced by
-a durable, access-controlled store for production.
+`db.js` initializes the SQLite database at
+`backend/data/onboardpilot.sqlite` using `better-sqlite3`. The
+`companyStore.js` adapter maps application objects to the `applications` table
+and serializes verification results in `verification_json`. The schema also
+defines company customer and audit-log tables for the later human decision
+workflow.
 
 ## Bounded ReAct workflow
 
