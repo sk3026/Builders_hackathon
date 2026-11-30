@@ -1,184 +1,82 @@
-import { useEffect, useState } from "react";
-import { fetchApplications } from "../services/api";
+import { useState } from "react";
 import CustomerForm from "./CustomerForm";
 import Login from "./Login";
+import ReviewerDashboard from "./ReviewerDashboard";
 
-const demoApplications = [
-  {
-    applicationId: "DEMO-1001",
-    fullName: "Alex Sharma",
-    email: "alex.sharma@example.com",
-    status: "Pending review",
-  },
-  {
-    applicationId: "DEMO-1002",
-    fullName: "Maya Iyer",
-    email: "maya.iyer@example.com",
-    status: "Pending review",
-  },
-];
+export default function Portal() {
+  const [user, setUser] = useState(null);
+  const [activeTab, setActiveTab] = useState("customer");
 
-function ReviewerDashboard({ user, onSignOut }) {
-  const [applications, setApplications] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [usingDemoData, setUsingDemoData] = useState(false);
+  if (!user) {
+    return <Login onLogin={setUser} />;
+  }
 
-  useEffect(() => {
-    let active = true;
+  const isReviewer = user.role === "REVIEWER";
 
-    fetchApplications()
-      .then((response) => {
-        const items = Array.isArray(response)
-          ? response
-          : response?.applications;
-
-        if (!Array.isArray(items)) {
-          throw new Error(
-            "The applications response has an unexpected format."
-          );
-        }
-
-        if (active) setApplications(items);
-      })
-      .catch((requestError) => {
-        if (
-          active &&
-          import.meta.env.DEV &&
-          requestError instanceof TypeError
-        ) {
-          setApplications(demoApplications);
-          setUsingDemoData(true);
-        } else if (active) {
-          setError(
-            requestError.message || "Unable to load applications."
-          );
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
+  function handleSignOut() {
+    setUser(null);
+    setActiveTab("customer");
+  }
 
   return (
     <main className="portal-shell">
       <header className="portal-header">
-        <div className="brand-lockup">
-          <span className="brand-mark" aria-hidden="true">
-            O
-          </span>
-          <span>OnboardPilot</span>
-        </div>
+        <strong className="brand-lockup">
+          OnboardPilot
+        </strong>
 
         <div className="header-account">
-          <span>{user?.email}</span>
+          <span>{user.email}</span>
+
+          <span className="role-badge">
+            {isReviewer ? "Compliance Reviewer" : "Customer"}
+          </span>
+
           <button
             className="text-button"
-            type="button"
-            onClick={onSignOut}
+            onClick={handleSignOut}
           >
-            Sign out
+            Log out
           </button>
         </div>
       </header>
 
-      <section className="content-card">
-        <div className="section-heading">
-          <p className="eyebrow">COMPLIANCE REVIEW</p>
-          <h1>Applications</h1>
-          <p className="muted">
-            Review customer onboarding submissions.
-          </p>
-        </div>
+      {isReviewer && (
+        <nav
+          className="portal-tabs"
+          aria-label="Portal sections"
+        >
+          <button
+            className={
+              activeTab === "customer" ? "tab-active" : ""
+            }
+            onClick={() => setActiveTab("customer")}
+          >
+            Customer Portal
+          </button>
 
-        {loading && (
-          <p className="muted" role="status">
-            Loading applications...
-          </p>
-        )}
+          <button
+            className={
+              activeTab === "reviewer" ? "tab-active" : ""
+            }
+            onClick={() => setActiveTab("reviewer")}
+          >
+            Reviewer Workbench
+          </button>
+        </nav>
+      )}
 
-        {error && (
-          <p className="notice notice-error" role="alert">
-            {error}
-          </p>
-        )}
-
-        {usingDemoData && (
-          <p className="notice notice-info" role="status">
-            The API is unreachable. Showing synthetic demo applications.
-          </p>
-        )}
-
-        {!loading && !error && applications.length === 0 && (
-          <p className="muted">
-            There are no applications to review yet.
-          </p>
-        )}
-
-        {!loading && !error && applications.length > 0 && (
-          <div className="application-list">
-            {applications.map((application, index) => {
-              const id =
-                application.applicationId ??
-                application.application_id ??
-                application.id ??
-                index;
-
-              return (
-                <article className="application-row" key={id}>
-                  <div>
-                    <strong>
-                      {application.fullName ??
-                        application.full_name ??
-                        "Customer application"}
-                    </strong>
-
-                    <p>
-                      {application.email ??
-                        application.address ??
-                        `Application ${id}`}
-                    </p>
-                  </div>
-
-                  <span className="application-status">
-                    {application.status ??
-                      application.recommendation ??
-                      "Pending review"}
-                  </span>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
+      {isReviewer && activeTab === "reviewer" ? (
+        <ReviewerDashboard
+          user={user}
+          onSignOut={handleSignOut}
+        />
+      ) : (
+        <CustomerForm
+          user={user}
+          onSignOut={handleSignOut}
+        />
+      )}
     </main>
   );
-}
-
-export default function Portal() {
-  const [user, setUser] = useState(null);
-
-  if (user?.role === "CUSTOMER") {
-    return (
-      <CustomerForm
-        user={user}
-        onSignOut={() => setUser(null)}
-      />
-    );
-  }
-
-  if (user?.role === "REVIEWER") {
-    return (
-      <ReviewerDashboard
-        user={user}
-        onSignOut={() => setUser(null)}
-      />
-    );
-  }
-
-  return <Login onLogin={setUser} />;
 }

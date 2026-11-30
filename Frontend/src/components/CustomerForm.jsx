@@ -10,6 +10,7 @@ const sampleCustomer = {
 export default function CustomerForm({ user, onSignOut }) {
   const [form, setForm] = useState({
     ...sampleCustomer,
+    address:'',
     accountType: "Savings Account",
   });
 
@@ -29,6 +30,10 @@ export default function CustomerForm({ user, onSignOut }) {
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
+    if (!document) {
+  setError('Please attach a PDF or TXT document.')
+  return
+}
     setLoading(true);
 
     const formData = new FormData();
@@ -170,6 +175,18 @@ export default function CustomerForm({ user, onSignOut }) {
                     required
                   />
                 </div>
+                <div className="field">
+  <label htmlFor="address">Residential address</label>
+  <textarea
+    id="address"
+    name="address"
+    rows={3}
+    value={form.address}
+    onChange={updateField}
+    placeholder="Enter your full residential address"
+    required
+  />
+</div>
               </div>
 
               <div className="field">

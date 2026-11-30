@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Portal from "./components/Portal";
 import Registration from "./pages/registeration.jsx";
-import "./components/onboarding.css";
+import "./styles/onboarding.css";
 
 function App() {
   return (

@@ -18,16 +18,12 @@ async function request(url, options = {}) {
   return payload;
 }
 
-export function loginUser(email, role, password) {
+export function loginUser(email, role) {
   return request(`${API_BASE}/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      email,
-      role,
-      ...(password ? { password } : {}),
-    }),
-  });
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, role }),
+  })
 }
 
 export function submitApplication(formData) {

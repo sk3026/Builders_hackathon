@@ -44,12 +44,12 @@ export default function Login({ onLogin }) {
     setLoading(true);
 
     try {
-      const user = await loginUser(nextEmail, nextRole, nextPassword);
-
+      const response = await loginUser(nextEmail, nextRole);
+      if(!response?.user){
+        throw new Error('The login endpoint returned an invalid response.')
+      }
       onLogin({
-        ...user,
-        email: user?.email ?? nextEmail,
-        role: user?.role ?? nextRole,
+        ...response.user,token: response.token
       });
     } catch (requestError) {
       setError(
