@@ -120,6 +120,14 @@ function extractDocumentField(rawDocText, labels) {
   return match?.[1]?.trim() ?? "";
 }
 
+function configuredValue(value, fallback) {
+  const normalized = String(value ?? "")
+    .trim()
+    .replace(/^["']+|["']+$/g, "")
+    .trim();
+  return normalized || fallback;
+}
+
 function assessMockMatch(report, formData) {
   const formName = String(getFormName(formData));
   if (normalizeName(report.extractedName) !== normalizeName(formName)) {
@@ -188,10 +196,13 @@ function buildMockReport(application) {
 async function getLlmReport(application, fencedDocument) {
   const client = new OpenAI({
     apiKey: process.env.LLM_API_KEY,
-    baseURL: process.env.LLM_BASE_URL || "https://api.openai.com/v1",
+    baseURL: configuredValue(
+      process.env.LLM_BASE_URL,
+      "https://api.openai.com/v1",
+    ),
   });
   const completion = await client.chat.completions.parse({
-    model: process.env.LLM_MODEL || "gpt-4o-mini",
+    model: configuredValue(process.env.LLM_MODEL, "gpt-4o-mini"),
     messages: [
       {
         role: "system",

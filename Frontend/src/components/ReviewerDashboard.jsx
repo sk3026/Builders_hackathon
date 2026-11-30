@@ -23,7 +23,7 @@ function classFor(value) {
   return String(value ?? 'unknown').toLowerCase().replaceAll('_', '-')
 }
 
-export default function ReviewerDashboard() {
+export default function ReviewerDashboard({ user }) {
   const [applications, setApplications] = useState([])
   const [selectedId, setSelectedId] = useState(null)
   const [message, setMessage] = useState('')
@@ -36,7 +36,7 @@ export default function ReviewerDashboard() {
     setError('')
 
     try {
-      const response = await fetchApplications()
+      const response = await fetchApplications(user?.token)
       const items = Array.isArray(response)
         ? response
         : response?.applications
@@ -65,9 +65,14 @@ export default function ReviewerDashboard() {
   const selected = applications.find(
     (application) => String(getId(application)) === String(selectedId),
   )
-  const report = selected?.aiReport ?? {}
+  const report = selected?.verificationResult?.aiReport ?? selected?.aiReport ?? {}
   const form = selected?.formData ?? selected?.customerData ?? selected ?? {}
-  const extracted = report.extractedData ?? selected?.extractedData ?? {}
+  const extracted = report.extractedData ?? {
+    extractedName: report.extractedName,
+    extractedDob: report.extractedDob,
+    extractedAddress: report.extractedAddress,
+    expiryDate: report.expiryDate,
+  }
 
   useEffect(() => {
     setMessage(report.customerMessage ?? '')
@@ -87,6 +92,7 @@ export default function ReviewerDashboard() {
         getId(selected),
         decision,
         message,
+        user?.token,
       )
       const updated = response?.application ?? response
 
@@ -109,9 +115,13 @@ export default function ReviewerDashboard() {
   }
 
   const trace = report.reasoningTrace ?? report.trace ?? []
-  const checks = report.deterministicChecks ??
+  const checksResult = report.deterministicChecks ??
+    selected?.verificationResult?.deterministicChecks ??
     selected?.deterministicChecks ??
     {}
+  const checkEntries = Array.isArray(checksResult.checks)
+    ? checksResult.checks.map((check) => [check.name, check])
+    : Object.entries(checksResult)
 
   return (
     <main className="reviewer-page">
@@ -217,11 +227,11 @@ export default function ReviewerDashboard() {
               </p>
 
               <h3>Deterministic checks</h3>
-              {Object.entries(checks).length === 0 ? (
+              {checkEntries.length === 0 ? (
                 <p className="muted">No rule-check results were returned.</p>
               ) : (
                 <ul className="rule-list">
-                  {Object.entries(checks).map(([name, value]) => {
+                  {checkEntries.map(([name, value]) => {
                     const passed = typeof value === 'object'
                       ? Boolean(value?.passed)
                       : Boolean(value)

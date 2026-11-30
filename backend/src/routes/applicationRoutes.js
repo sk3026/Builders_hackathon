@@ -116,7 +116,13 @@ async function extractDocumentText(file) {
 
 function publicApplication(application) {
   const { rawDocText, ...safeApplication } = application;
-  return safeApplication;
+  const verificationResult = application.verificationResult;
+  return {
+    ...safeApplication,
+    aiReport: verificationResult?.aiReport ?? null,
+    deterministicChecks: verificationResult?.deterministicChecks ?? null,
+    reasoningTrace: verificationResult?.trace ?? [],
+  };
 }
 
 router.post(

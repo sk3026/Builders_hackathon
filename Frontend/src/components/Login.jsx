@@ -25,24 +25,10 @@ export default function Login({ onLogin }) {
   async function signIn(nextEmail = email, nextRole = role, nextPassword = "") {
     setError("");
 
-    // Temporary direct login for Alex in development mode
-    if (
-      import.meta.env.DEV &&
-      nextEmail.trim().toLowerCase() === "alex.sharma@example.com" &&
-      nextRole === "CUSTOMER"
-    ) {
-      onLogin({
-        email: "alex.sharma@example.com",
-        role: "CUSTOMER",
-      });
-      return;
-    }
-
-    // Normal backend login for other users
     setLoading(true);
 
     try {
-      const response = await loginUser(nextEmail, nextRole);
+      const response = await loginUser(nextEmail, nextRole, nextPassword);
       if(!response?.user){
         throw new Error('The login endpoint returned an invalid response.')
       }

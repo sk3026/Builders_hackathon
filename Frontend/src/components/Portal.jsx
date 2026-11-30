@@ -47,7 +47,7 @@ export default function Portal() {
       )}
 
       {isReviewer && activeTab === 'reviewer'
-        ? <ReviewerDashboard />
+        ? <ReviewerDashboard user={user} />
         : <CustomerForm user={user} />}
     </main>
   )

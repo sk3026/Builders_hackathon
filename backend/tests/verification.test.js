@@ -47,6 +47,32 @@ test("matching synthetic ID recommends approval but remains pending review", asy
   assert.equal(result.trace.length, 4);
 });
 
+test("the provided synthetic test document is extracted and matches the application", async () => {
+  const document = [
+    "SYNTHETIC TEST DOCUMENT - NOT AN OFFICIAL ID",
+    "",
+    "Document type: Sample identity document",
+    "Full name: Jordan Alex Smith",
+    "Date of birth: 1990-04-15",
+    "Address: 123 Main Street, Springfield, IL 62701",
+    "Document number: TEST-1001",
+    "Issue date: 2022-10-15",
+    "Expiration date: 2030-10-15",
+    "",
+    "All information in this file is fictional and intended only for software testing.",
+  ].join("\n");
+  const result = await runReActVerification(makeApplication(document));
+
+  assert.equal(result.aiReport.extractedName, "Jordan Alex Smith");
+  assert.equal(result.aiReport.extractedDob, "1990-04-15");
+  assert.equal(
+    result.aiReport.extractedAddress,
+    "123 Main Street, Springfield, IL 62701",
+  );
+  assert.equal(result.aiReport.expiryDate, "2030-10-15");
+  assert.equal(result.aiReport.recommendation, "RECOMMEND_APPROVE");
+});
+
 test("expired ID recommends clarification with the deterministic expiry explanation", async () => {
   const expiredDocument = matchingDocument.replace("2035-12-31", "2000-01-01");
   const result = await runReActVerification(makeApplication(expiredDocument));
@@ -166,6 +192,59 @@ test("POST creates valid applications and rejects invalid request bodies", async
     assert.equal(response.status, 201);
     assert.equal(body.status, "SUBMITTED");
     assert.equal(getApplication(body.applicationId).rawDocText, matchingDocument);
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
+});
+
+test("registration creates an account and login validates its password", async () => {
+  const server = createApp().listen(0);
+
+  try {
+    await new Promise((resolve) => server.once("listening", resolve));
+    const address = server.address();
+    assert.ok(address && typeof address === "object");
+    const baseUrl = `http://127.0.0.1:${address.port}/api/auth`;
+
+    const registerResponse = await fetch(`${baseUrl}/register`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        fullName: "New Customer",
+        email: "new.customer@example.test",
+        role: "CUSTOMER",
+        password: "valid-password",
+      }),
+    });
+    const registered = await registerResponse.json();
+
+    assert.equal(registerResponse.status, 201);
+    assert.equal(registered.user.email, "new.customer@example.test");
+    assert.ok(registered.token);
+
+    const wrongPassword = await fetch(`${baseUrl}/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        email: "new.customer@example.test",
+        role: "CUSTOMER",
+        password: "wrong-password",
+      }),
+    });
+    assert.equal(wrongPassword.status, 401);
+
+    const loginResponse = await fetch(`${baseUrl}/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        email: "new.customer@example.test",
+        role: "CUSTOMER",
+        password: "valid-password",
+      }),
+    });
+    assert.equal(loginResponse.status, 200);
   } finally {
     await new Promise((resolve, reject) => {
       server.close((error) => (error ? reject(error) : resolve()));

@@ -37,22 +37,29 @@ export default function ReActFeed({ applicationId, onRestart }) {
       setError(
         typeof streamError === "string"
           ? streamError
-          : streamError?.message || "The live verification connection was interrupted.",
+          : streamError?.message || streamError?.error || "The live verification connection was interrupted.",
       );
     },
   }), [applicationId]);
 
-  const recommendation = valueFrom(result, "recommendation", "status", "decision");
+  const aiReport = result?.aiReport ?? result ?? {};
+  const recommendation = valueFrom(aiReport, "recommendation", "status", "decision");
   const isApproved = recommendation === "RECOMMEND_APPROVE";
-  const customerMessage = valueFrom(result, "customerMessage", "customer_message");
+  const customerMessage = valueFrom(aiReport, "customerMessage", "customer_message");
+  const deterministic = result?.deterministicChecks ?? {};
   const ageCheck = valueFrom(result, "ageCheck", "age_check", "isAdult");
   const documentCheck = valueFrom(
-    result,
+    deterministic,
     "documentUnexpired",
     "document_unexpired",
     "documentExpiryCheck",
   );
-  const semanticMatch = valueFrom(result, "semanticMatch", "semantic_match");
+  const documentExpiryCheck = deterministic.checks?.find(
+    (check) => check.name === "document_not_expired",
+  );
+  const documentCheckValue =
+    documentCheck ?? (documentExpiryCheck ? documentExpiryCheck.passed : undefined);
+  const semanticMatch = valueFrom(aiReport, "matchStatus", "semanticMatch", "semantic_match");
   const needsFollowUp = recommendation === "RECOMMEND_CLARIFICATION"
     || recommendation === "RECOMMEND_ESCALATE";
 
@@ -106,8 +113,8 @@ export default function ReActFeed({ applicationId, onRestart }) {
             )}
             {resultBadge(
               "Document unexpired",
-              documentCheck === undefined ? "Not provided" : passed(documentCheck) ? "Passed" : "Failed",
-              passed(documentCheck),
+              documentCheckValue === undefined ? "Not provided" : passed(documentCheckValue) ? "Passed" : "Failed",
+              passed(documentCheckValue),
             )}
             {resultBadge(
               "AI semantic match",

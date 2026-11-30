@@ -1,12 +1,16 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { registerUser } from '../services/api'
 import '../styles/registeration.css'
 
 export default function Registration() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
+  const [loading, setLoading] = useState(false)
+  const navigate = useNavigate()
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     setError('')
     setStatus('')
@@ -17,10 +21,23 @@ export default function Registration() {
       setError('Passwords do not match.')
       return
     }
+    setLoading(true)
 
-    setStatus(
-      'Your details are valid. Connect the registration API to create your account.',
-    )
+    try {
+      const account = await registerUser({
+        fullName: formData.get('fullName'),
+        email: formData.get('email'),
+        role: formData.get('role'),
+        password: formData.get('password'),
+      })
+      setStatus('Account created successfully.')
+      window.setTimeout(() => navigate('/login'), 500)
+      void account
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to create your account.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -149,8 +166,8 @@ export default function Registration() {
               </p>
             )}
 
-            <button className="submit-button" type="submit">
-              Create account
+            <button className="submit-button" type="submit" disabled={loading}>
+              {loading ? 'Creating account...' : 'Create account'}
             </button>
           </form>
 

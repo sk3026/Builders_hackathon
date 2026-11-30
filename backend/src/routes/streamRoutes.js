@@ -50,9 +50,17 @@ router.get("/api/applications/:id/stream", async (request, response) => {
     }
   } catch (error) {
     console.error("Application verification stream failed:", error);
+    saveApplication({
+      ...application,
+      verificationError:
+        error instanceof Error ? error.message : "Verification failed.",
+    });
     if (!clientDisconnected && !response.writableEnded) {
       sendEvent(response, "error", {
-        error: "Verification could not be completed.",
+        error:
+          error instanceof Error
+            ? error.message
+            : "Verification could not be completed.",
       });
       response.end();
     }

@@ -45,7 +45,7 @@ export default function CustomerForm({ user, onSignOut }) {
     formData.append("document", document);
 
     try {
-      const result = await submitApplication(formData);
+      const result = await submitApplication(formData, user?.token);
 
       const id =
         result?.applicationId ??
