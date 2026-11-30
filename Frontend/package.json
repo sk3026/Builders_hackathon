@@ -10,15 +10,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
-<<<<<<< HEAD
     "axios": "^1.21.1",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-router-dom": "^7.18.7"
-=======
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8"
->>>>>>> 911df87a41f9b8d3101c48e8604501656855a7f2
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { loginUser } from "../services/api";
 
 const demoAccounts = [
@@ -128,6 +129,10 @@ export default function Login({ onLogin }) {
             {loading ? "Signing in..." : "Continue"}
           </button>
         </form>
+
+        <p className="registration-prompt">
+          Don&apos;t have an account? <Link to="/register">Register</Link>
+        </p>
 
         <div className="quick-login">
           <p className="quick-login-title">
