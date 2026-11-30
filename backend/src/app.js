@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import express from "express";
 import { saveApplication } from "./services/companyStore.js";
 import streamRoutes from "./routes/streamRoutes.js";
-
+import authRoutes from "./routes/authRoutes.js";
 export function createApp() {
   const app = express();
   app.use(express.json());
@@ -53,6 +53,7 @@ export function createApp() {
     });
   });
   app.use(streamRoutes);
+  app.use("/api/auth",authRoutes);
   return app;
 }
 
