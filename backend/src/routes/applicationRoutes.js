@@ -8,7 +8,7 @@ import {
   getApplication,
   saveApplication,
   updateApplication
-} from "../store/companyStore.js";
+} from "../services/companyStore.js";
 import { requireRole } from "./authRoutes.js";
 
 const router = Router();
@@ -180,7 +180,7 @@ router.post(
           address: address.trim(),
           accountType: accountType.trim()
         },
-        status: "PROCESSING",
+        status: "SUBMITTED",
         storedInCompanyDb: false,
         verificationResult: null,
         verificationError: null,

@@ -1,8 +1,7 @@
-import { randomUUID } from "node:crypto";
 import express from "express";
-import { saveApplication } from "./services/companyStore.js";
 import streamRoutes from "./routes/streamRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import applicationRoutes from "./routes/applicationRoutes.js";
 export function createApp() {
   const app = express();
   app.use(express.json());

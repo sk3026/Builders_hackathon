@@ -123,24 +123,49 @@ test("POST creates valid applications and rejects invalid request bodies", async
     const address = server.address();
     assert.ok(address && typeof address === "object");
     const endpoint = `http://127.0.0.1:${address.port}/api/applications`;
+    const loginResponse = await fetch(
+      `http://127.0.0.1:${address.port}/api/auth/login`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          email: "jordan@example.test",
+          role: "CUSTOMER",
+        }),
+      },
+    );
+    assert.equal(loginResponse.status, 200);
+    const loginBody = await loginResponse.json();
+    const authHeaders = { authorization: `Bearer ${loginBody.token}` };
 
     const invalidResponse = await fetch(endpoint, {
       method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ formData: [], rawDocText: 123 }),
+      headers: authHeaders,
+      body: new FormData(),
     });
     assert.equal(invalidResponse.status, 400);
 
+    const form = new FormData();
+    form.set("fullName", "Jordan Alex Smith");
+    form.set("dob", "1990-04-15");
+    form.set("address", "123 Main Street, Springfield, IL 62701");
+    form.set("accountType", "PERSONAL");
+    form.set(
+      "document",
+      new Blob([matchingDocument], { type: "text/plain" }),
+      "synthetic-id.txt",
+    );
+
     const response = await fetch(endpoint, {
       method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(makeApplication(matchingDocument)),
+      headers: authHeaders,
+      body: form,
     });
     const body = await response.json();
 
     assert.equal(response.status, 201);
     assert.equal(body.status, "SUBMITTED");
-    assert.equal(getApplication(body.id).rawDocText, matchingDocument);
+    assert.equal(getApplication(body.applicationId).rawDocText, matchingDocument);
   } finally {
     await new Promise((resolve, reject) => {
       server.close((error) => (error ? reject(error) : resolve()));
